@@ -1,0 +1,41 @@
+{
+	"schemaVersion": 1,
+	"id": "better-fabric",
+	"version": "${version}",
+	"name": "Better-Fabric",
+	"description": "This is an example description! Tell everyone what your mod is about!",
+	"authors": [
+		"Me!"
+	],
+	"contact": {
+		"homepage": "https://fabricmc.net/",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/better-fabric/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.betterfabric.BetterFabric"
+		],
+		"client": [
+			"com.betterfabric.client.BetterFabricClient"
+		],
+		"fabric-datagen": [
+			"com.betterfabric.client.BetterFabricDataGenerator"
+		]
+	},
+	"mixins": [
+		"better-fabric.mixins.json",
+		{
+			"config": "better-fabric.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
