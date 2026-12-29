@@ -1,6 +1,6 @@
 # Better Fabric
 
-Uma API fluente para registrar itens e blocos no Fabric e gerar os JSON de recursos
+Uma API fluente para registrar itens, blocos, mobs, biomas e estruturas no Fabric e gerar os JSON de recursos
 com o datagen. O registro do objeto acontece no carregamento do mod; os arquivos
 JSON são gravados por `runDatagen` em `src/main/generated`, nunca dentro do JAR em
 tempo de execução.
@@ -126,6 +126,160 @@ ou `.add(bloco)` e finalize com `.register()`. `register()` retorna o próprio
 
 Os caminhos de `.resource` são relativos a `assets/<namespace>/` e não incluem
 `.json`. Os JSONs personalizados devem ser válidos.
+
+### Mobs
+
+Crie uma subclasse de `net.minecraft.world.entity.Mob` (ou uma de suas subclasses),
+forneça uma fábrica e os atributos padrão da entidade, e registre com `Mob`:
+
+```java
+public static final Mob RUBY_GOLEM =
+        new Mob("ruby_golem", RubyGolem::new)
+                .category(MobCategory.MONSTER)
+                .dimensions(1.0f, 2.0f)
+                .attributes(RubyGolem.createAttributes())
+                .fireImmune()
+                .register();
+```
+
+`RubyGolem` precisa ter um construtor compatível com
+`(EntityType<RubyGolem>, Level)` e um método `createAttributes()` que retorne
+`Mob.createMobAttributes()` com os atributos necessários à entidade (sem chamar
+`build()`).
+`MobCategory` padrão é `CREATURE`; dimensões padrão são `0.6 × 1.8`.
+`.clientTrackingRange(chunks)` e `.updateInterval(ticks)` ajustam a sincronização.
+`register()` retorna o próprio `Mob`; use `RUBY_GOLEM.get()` para acessar o
+`EntityType` registrado. Registre separadamente o renderer no
+inicializador client-side para que a entidade seja renderizada no jogo.
+
+### Biomas
+
+Biomas são definidos como recursos de worldgen e escritos pelo datagen. Configure
+clima e efeitos sem escrever JSON. Spawns, custos, carvers e features também têm
+métodos próprios:
+
+```java
+import com.betterfabric.api.Biome;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.levelgen.GenerationStep;
+
+public static final ResourceKey<net.minecraft.world.level.biome.Biome> RUBY_GROVE =
+        new Biome("ruby_grove")
+                .climate(0.8f, 0.4f)
+                .waterColor("#3F76E4")
+                .grassColor("#78A832")
+                .foliageColor("#59A839")
+                .skyColor("#78A7FF")
+                .waterFogColor("#3F76E4")
+                .backgroundMusic("minecraft:music.overworld.forest", 12000, 24000)
+                .spawn(MobCategory.CREATURE, "minecraft:sheep", 12, 2, 4)
+                .spawnCost("minecraft:sheep", 0.12, 1.0)
+                .carver("minecraft:cave")
+                .feature(GenerationStep.Decoration.VEGETAL_DECORATION, "minecraft:trees_plains")
+                .surfaceBlock("minecraft:podzol")
+                .register();
+```
+
+`temperatureModifier(Biome.TemperatureModifier.FROZEN)` altera o comportamento
+da temperatura. `effects(int, int, int, int)` define fog, água, água submersa e
+céu; as cores podem ser configuradas separadamente por `waterColor`,
+`foliageColor`, `dryFoliageColor`, `grassColor`, `skyColor`, `fogColor` e
+`waterFogColor`. Também há `grassColorModifier("swamp")`,
+`waterFogEndDistance`, `backgroundMusic`, `musicVolume`,
+`creatureSpawnProbability`, `pillagerPatrols`, `snowGolemMelts` e
+`increasedFireBurnout`.
+Todos os setters de cor aceitam também `String` hexadecimal com seis dígitos,
+com ou sem `#`, por exemplo `.grassColor("#78A832")` ou `.effects("#C0D8FF",
+"#3F76E4", "#123456", "#78A7FF")`. Valores inválidos são rejeitados.
+
+`spawn(category, entityId, weight, min, max)` aceita IDs de entidades; há uma
+variante que recebe `EntityType<?>`. `spawnCost` configura custos de spawn.
+`feature(step, placedFeatureId)` posiciona uma placed feature na etapa de
+decoração escolhida e `carver(id)` adiciona um world carver.
+Para adicionar manchas de blocos na superfície e em áreas especiais sem
+escrever JSON, configure os blocos opcionais no builder:
+
+```java
+new Biome("ruby_grove")
+        .surfaceBlock("meu_mod:ruby_soil")
+        .riverMarginBlock("meu_mod:ruby_mud")
+        .riverBottomBlock("meu_mod:ruby_gravel")
+        .caveFloorBlock("meu_mod:ruby_stone")
+        .caveCeilingBlock("meu_mod:ruby_crystal")
+        .register();
+```
+
+`.surfaceBlock(bloco)` e os métodos de margem/fundo usam a tag `minecraft:dirt`
+por padrão, duas tentativas por chunk e raio 2–5. As variantes com parâmetros
+aceitam `(bloco, tagAlvo, tentativas, raioMin, raioMax)`. A margem usa o filtro
+de profundidade de água rasa (`max_water_depth = 1`), então cobre bordas e água
+muito rasa — não distingue especificamente rios de lagos ou costas. O fundo do
+rio procura a superfície submersa com `OCEAN_FLOOR_WG` e exige água. As opções
+de caverna procuram superfícies sólidas subterrâneas até 12 blocos de distância;
+por padrão, o chão substitui `minecraft:stone` e o teto também substitui
+`minecraft:stone`. Customize a tag-alvo usando os overloads com parâmetros.
+
+Todos geram configured/placed features próprios do bioma e os adicionam à
+geração do bioma. `surfaceDisk(id, bloco, tagAlvo, tentativas, raioMin, raioMax)`
+continua disponível para criar discos personalizados na superfície. Essas
+features criam manchas; não trocam uniformemente cada bloco da superfície.
+`ambientSounds(json)`, `ambientParticles(json)` e
+`attribute(id, json)` cobrem configurações avançadas. Os métodos `*Json`
+continuam disponíveis para substituir listas e seções completas. `register()`
+retorna o `ResourceKey` do bioma. Isso cria a definição, mas não adiciona o
+bioma automaticamente à geração de uma dimensão existente.
+
+Para definir o bloco superior e as camadas do terreno de forma consistente em
+toda a área do bioma, é necessário configurar uma surface rule no `surface_rule`
+do noise settings usado pela dimensão. Isso não é uma propriedade do JSON do
+bioma; uma disk feature como `surfaceDisk` cria manchas durante a decoração,
+não substitui essa regra global.
+
+### Estruturas
+
+Estruturas também são recursos de worldgen. Os métodos fluentes cuidam das
+configurações comuns e do posicionamento; `option` e `optionsJson` permitem
+passar opções específicas de qualquer tipo:
+
+```java
+import com.betterfabric.api.Structure;
+
+public static final Structure RUBY_CACHE =
+        new Structure("ruby_cache")
+                .jigsaw("minecraft:ruby_cache/start", 5, 80, "WORLD_SURFACE_WG")
+                .biomes("minecraft:plains", "minecraft:forest")
+                .generationStep(GenerationStep.Decoration.SURFACE_STRUCTURES)
+                .terrainAdaptation(TerrainAdjustment.BEARD_THIN)
+                .startHeight(0)
+                .useExpansionHack()
+                .randomSpread(32, 8, 123456789)
+                .register();
+```
+
+`.biomes(...)` gera `tags/worldgen/biome/has_structure/<id>.json` e define
+automaticamente a referência da tag no JSON da estrutura. `jigsaw(...)` preenche
+as opções comuns de estruturas jigsaw; para outros tipos use `type(id)`,
+`option(key, json)` ou `optionsJson(json)`. `spawnOverride(...)` define spawns
+especiais dentro da estrutura. `.randomSpread(spacing, separation, salt)` e
+`.concentricRings(count, distance, spread)` criam um structure set simples;
+também é possível fornecer placement por JSON com `.structureSet(weight, json)`.
+Sem placement, a estrutura não é distribuída naturalmente.
+
+Para compartilhar um structure set entre várias estruturas com pesos, use
+`StructureSet`:
+
+```java
+new StructureSet("ruby_sites")
+        .add(RUBY_CACHE, 3)
+        .add(ANOTHER_RUIN, 1)
+        .randomSpread(32, 8, 123456789)
+        .register();
+```
+
+`.settingsJson(json)` continua disponível como atalho para migrar configurações
+completas existentes. `register()` gera os arquivos de worldgen pelo datagen e
+retorna o `ResourceKey` correspondente; não registra dinamicamente conteúdo no
+mundo já carregado.
 
 ## Datagen customizado
 

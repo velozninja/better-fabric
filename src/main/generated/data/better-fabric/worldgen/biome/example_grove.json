@@ -1,0 +1,33 @@
+{
+  "carvers": [],
+  "downfall": 0.4,
+  "effects": {
+    "foliage_color": "#59a839",
+    "grass_color": "#78a832",
+    "water_color": "#3f76e4"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "better-fabric:example_grove_calcite_cave_floor",
+      "better-fabric:example_grove_dripstone_block_cave_ceiling"
+    ],
+    [],
+    [
+      "minecraft:trees_plains"
+    ],
+    [
+      "better-fabric:example_grove_podzol_surface",
+      "better-fabric:example_grove_mud_river_margin",
+      "better-fabric:example_grove_clay_river_bottom"
+    ]
+  ],
+  "has_precipitation": true,
+  "temperature": 0.8
+}

@@ -3,8 +3,10 @@ package com.betterfabric;
 import com.betterfabric.api.Item;
 import com.betterfabric.api.Block;
 import com.betterfabric.api.CreativeTab;
+import com.betterfabric.api.Biome;
 import com.betterfabric.api.ToolType;
 import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.level.levelgen.GenerationStep;
 
 public final class ModContent {
 	public static final Item EXAMPLE_ITEM =
@@ -33,6 +35,18 @@ public final class ModContent {
 					.texture("minecraft:block/stone")
 					.strength(2.0f, 6.0f)
 					.requiresTool()
+					.register();
+	public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> EXAMPLE_GROVE =
+			new Biome("example_grove")
+					.climate(0.8f, 0.4f)
+					.grassColor("#78A832")
+					.foliageColor("#59A839")
+					.surfaceBlock("minecraft:podzol")
+					.riverMarginBlock("minecraft:mud")
+					.riverBottomBlock("minecraft:clay")
+					.caveFloorBlock("minecraft:calcite")
+					.caveCeilingBlock("minecraft:dripstone_block")
+					.feature(GenerationStep.Decoration.VEGETAL_DECORATION, "minecraft:trees_plains")
 					.register();
 	public static final CreativeTab EXAMPLE_TAB =
 			new CreativeTab("examples")
