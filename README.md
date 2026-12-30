@@ -5,6 +5,37 @@ com o datagen. O registro do objeto acontece no carregamento do mod; os arquivos
 JSON são gravados por `runDatagen` em `src/main/generated`, nunca dentro do JAR em
 tempo de execução.
 
+## Adicionar como dependência
+
+Depois que a versão for publicada no Maven Central, adicione o repositório e a
+dependência ao `build.gradle` do seu mod Fabric:
+
+```groovy
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    modImplementation "com.betterfabric:better-fabric:1.0.0"
+}
+```
+
+Se estiver usando `build.gradle.kts`, use a sintaxe Kotlin:
+
+```kotlin
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    modImplementation("com.betterfabric:better-fabric:1.0.0")
+}
+```
+
+Substitua `1.0.0` pela versão desejada publicada no Maven Central e sincronize
+o Gradle. Use a dependência no projeto Fabric Loom do seu mod; chamadas de
+datagen devem ser feitas no entrypoint `fabric-datagen`.
+
 ## Registrar conteúdo
 
 Declare o conteúdo em `ModContent` e mantenha o registro no método
